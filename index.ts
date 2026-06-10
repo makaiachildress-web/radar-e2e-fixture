@@ -6,13 +6,15 @@ export async function fetchWithRetry(
   retries: number,
 ): Promise<Response> {
   let lastError: unknown;
-  // BUG: loop runs `retries - 1` times — the last allowed retry never happens.
-  for (let i = 0; i < retries - 1; i++) {
+  for (let i = 0; i < retries; i++) {
     try {
       return await fetch(url);
     } catch (e) {
       lastError = e;
-      await new Promise((r) => setTimeout(r, 2 ** i * 100));
+      // Back off between attempts, but not after the final one.
+      if (i < retries - 1) {
+        await new Promise((r) => setTimeout(r, 2 ** i * 100));
+      }
     }
   }
   throw lastError;
